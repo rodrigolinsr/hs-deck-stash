@@ -182,6 +182,42 @@ async def _public_summaries(docs: list[dict[str, Any]]) -> list[PublicDeckSummar
     ]
 
 
+async def _hsreplay_stats_for_docs(docs: list[dict[str, Any]]) -> HsReplayStatsResponse:
+    """Return approved HSReplay stats for a supplied set of public deck records."""
+    if os.getenv("HSREPLAY_STATS_ENABLED", "true").lower() not in {"1", "true", "yes"}:
+        return HsReplayStatsResponse(available=False)
+
+    wanted_types = sorted({HSREPLAY_GAME_TYPES[doc["format"]] for doc in docs if doc.get("format") in HSREPLAY_GAME_TYPES})
+    if not wanted_types:
+        return HsReplayStatsResponse(available=True)
+    try:
+        payloads = await asyncio.gather(*(fetch_deck_records(game_type) for game_type in wanted_types))
+    except (httpx.HTTPError, RuntimeError, ValueError):
+        return HsReplayStatsResponse(available=False)
+
+    indexes = {game_type: index_records(payload) for game_type, payload in zip(wanted_types, payloads)}
+    stats: list[HsReplayDeckStat] = []
+    for doc in docs:
+        game_type = HSREPLAY_GAME_TYPES.get(doc.get("format"))
+        if not game_type:
+            continue
+        try:
+            decoded = decode_deckstring(doc["code"])
+        except DeckstringError:
+            continue
+        record = match_record(indexes[game_type], decoded["cards"], decoded["sideboard"])
+        if record and record.get("deck_id"):
+            stats.append(HsReplayDeckStat(
+                deck_id=doc["id"],
+                hsreplay_deck_id=str(record["deck_id"]),
+                win_rate=float(record.get("win_rate") or 0),
+                total_games=int(record.get("total_games") or 0),
+                game_type=game_type,
+            ))
+    as_of_values = {str(payload.get("as_of")) for payload in payloads if payload.get("as_of")}
+    return HsReplayStatsResponse(available=True, stats=stats, as_of=next(iter(as_of_values), None))
+
+
 @public_router.get("", response_model=list[PublicDeckSummary])
 async def list_public_decks(
     search: str = Query(default="", max_length=100),
@@ -215,6 +251,18 @@ async def list_public_decks(
             by_code[code] = len(unique_docs)
             unique_docs.append(doc)
     return await _public_summaries(unique_docs[:limit])
+
+
+@public_router.get("/hsreplay-stats", response_model=HsReplayStatsResponse)
+async def public_hsreplay_stats(deck_ids: list[str] = Query(default=[], alias="deck_id", max_length=60)):
+    """Public statistics for explicitly requested, publicly shared decks only."""
+    if not deck_ids:
+        return HsReplayStatsResponse(available=True)
+    docs = await db.decks.find(
+        {"id": {"$in": list(dict.fromkeys(deck_ids))}, "is_public": True},
+        {"_id": 0, "id": 1, "code": 1, "format": 1},
+    ).to_list(60)
+    return await _hsreplay_stats_for_docs(docs)
 
 
 @public_router.get("/discover/tags", response_model=list[PublicTag])
