@@ -19,6 +19,7 @@ services:
 
   backend:
     image: ${BACKEND_IMAGE:-ghcr.io/rodrigolinsr/hs-deck-stash-backend:latest}
+    pull_policy: always
     restart: unless-stopped
     command: >
       sh -c "python -m production_init &&
@@ -41,6 +42,7 @@ services:
 
   frontend:
     image: ${FRONTEND_IMAGE:-ghcr.io/rodrigolinsr/hs-deck-stash-frontend:latest}
+    pull_policy: always
     restart: unless-stopped
     expose:
       - "80"
