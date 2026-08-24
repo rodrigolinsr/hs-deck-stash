@@ -16,6 +16,10 @@ export default function CardTileRow({ card, index }: CardTileRowProps) {
         className="tile-in group relative flex w-full items-center overflow-hidden rounded-md border border-border bg-card text-left transition-transform duration-150 hover:translate-x-1 hover:border-amber-500/40"
         style={{ animationDelay: `${Math.min(index * 18, 400)}ms` }}
         data-testid={`card-row-${card.dbf_id}`}
+        openOnHover
+        delay={100}
+        closeDelay={0}
+        onClick={(event) => event.preventDefault()}
       >
         <span
           className="flex size-9 shrink-0 items-center justify-center font-mono text-sm font-semibold text-white shadow-inner"

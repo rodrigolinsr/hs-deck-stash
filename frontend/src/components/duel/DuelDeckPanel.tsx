@@ -1,9 +1,10 @@
 import { Ban, Check, Copy, Crown, ExternalLink, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { copyText } from "@/lib/clipboard";
 import { classTheme, RARITY_COLORS } from "@/lib/hsclasses";
-import type { DuelDeck } from "@/lib/types";
+import type { DeckCard, DuelDeck } from "@/lib/types";
 import { useTranslation } from "react-i18next";
 
 interface Props {
@@ -16,6 +17,30 @@ interface Props {
   onRemove?: () => void;
   onSelect?: () => void;
   publicUrl?: string;
+}
+
+function DuelCardRow({ card }: { card: DeckCard }) {
+  const rarityColor = RARITY_COLORS[card.rarity] ?? RARITY_COLORS.FREE;
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="relative flex min-w-0 items-center bg-card text-left text-sm transition-colors hover:bg-muted/50"
+        openOnHover
+        delay={100}
+        closeDelay={0}
+        onClick={(event) => event.preventDefault()}
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center font-mono text-xs font-bold text-white shadow-inner" style={{ backgroundColor: rarityColor }} title={card.rarity}>{card.cost}</span>
+        <span className="min-w-0 flex-1 truncate px-2 font-medium">{card.name}</span>
+        <span className="pr-3 font-mono text-xs font-semibold text-muted-foreground">{card.rarity === "LEGENDARY" ? "★" : `${card.count}×`}</span>
+      </PopoverTrigger>
+      <PopoverContent className="w-[320px] border-border bg-popover p-3 shadow-xl" side="right">
+        {card.render_url ? <img src={card.render_url} alt={card.name} className="mx-auto w-full max-w-[280px]" /> : <p className="text-sm text-muted-foreground">No art available for this card.</p>}
+        <p className="mt-2 text-center font-mono text-xs text-muted-foreground">{card.rarity} · {card.type}</p>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 export default function DuelDeckPanel({ deck, banned, retired, removable, selectable, selected, onRemove, onSelect, publicUrl }: Props) {
@@ -41,11 +66,7 @@ export default function DuelDeckPanel({ deck, banned, retired, removable, select
     <details className="group" open>
       <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">{t("deck.fullDeckList")} <span className="group-open:hidden">({t("deck.cards", { count: deck.cards.length })})</span></summary>
       <div className="grid gap-px border-t bg-border sm:grid-cols-2">
-        {deck.cards.map((card) => <div key={card.dbf_id} className="relative flex min-w-0 items-center bg-card text-sm">
-          <span className="flex size-8 shrink-0 items-center justify-center font-mono text-xs font-bold text-white shadow-inner" style={{ backgroundColor: RARITY_COLORS[card.rarity] ?? RARITY_COLORS.FREE }} title={card.rarity}>{card.cost}</span>
-          <span className="min-w-0 flex-1 truncate px-2 font-medium">{card.name}</span>
-          <span className="pr-3 font-mono text-xs font-semibold text-muted-foreground">{card.rarity === "LEGENDARY" ? "★" : `${card.count}×`}</span>
-        </div>)}
+        {deck.cards.map((card) => <DuelCardRow key={card.dbf_id} card={card} />)}
       </div>
     </details>
     <footer className="flex flex-col gap-2 border-t p-2.5 sm:flex-row">
