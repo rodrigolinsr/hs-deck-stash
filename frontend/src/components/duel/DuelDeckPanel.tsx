@@ -2,7 +2,7 @@ import { Ban, Check, Copy, Crown, ExternalLink, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/clipboard";
-import { classTheme } from "@/lib/hsclasses";
+import { classTheme, RARITY_COLORS } from "@/lib/hsclasses";
 import type { DuelDeck } from "@/lib/types";
 import { useTranslation } from "react-i18next";
 
@@ -42,7 +42,7 @@ export default function DuelDeckPanel({ deck, banned, retired, removable, select
       <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">{t("deck.fullDeckList")} <span className="group-open:hidden">({t("deck.cards", { count: deck.cards.length })})</span></summary>
       <div className="grid gap-px border-t bg-border sm:grid-cols-2">
         {deck.cards.map((card) => <div key={card.dbf_id} className="relative flex min-w-0 items-center bg-card text-sm">
-          <span className="flex size-8 shrink-0 items-center justify-center bg-primary font-mono text-xs font-bold text-primary-foreground">{card.cost}</span>
+          <span className="flex size-8 shrink-0 items-center justify-center font-mono text-xs font-bold text-white shadow-inner" style={{ backgroundColor: RARITY_COLORS[card.rarity] ?? RARITY_COLORS.FREE }} title={card.rarity}>{card.cost}</span>
           <span className="min-w-0 flex-1 truncate px-2 font-medium">{card.name}</span>
           <span className="pr-3 font-mono text-xs font-semibold text-muted-foreground">{card.rarity === "LEGENDARY" ? "★" : `${card.count}×`}</span>
         </div>)}

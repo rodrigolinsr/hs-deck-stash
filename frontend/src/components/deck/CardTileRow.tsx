@@ -17,7 +17,11 @@ export default function CardTileRow({ card, index }: CardTileRowProps) {
         style={{ animationDelay: `${Math.min(index * 18, 400)}ms` }}
         data-testid={`card-row-${card.dbf_id}`}
       >
-        <span className="flex size-9 shrink-0 items-center justify-center bg-primary font-mono text-sm font-semibold text-primary-foreground">
+        <span
+          className="flex size-9 shrink-0 items-center justify-center font-mono text-sm font-semibold text-white shadow-inner"
+          style={{ backgroundColor: rarityColor }}
+          title={card.rarity}
+        >
           {card.cost}
         </span>
         <span className="relative flex min-w-0 flex-1 items-center">
