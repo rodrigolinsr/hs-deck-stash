@@ -15,11 +15,13 @@ import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import type { DeckSummary, DeleteResult, Folder, HsReplayStatsResponse } from "@/lib/types";
+import { useTranslation } from "react-i18next";
 
 export default function Decks() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { user, isLoading: userLoading } = useCurrentUser();
+  const { t } = useTranslation();
   const [importOpen, setImportOpen] = useState(false);
   const [activeClass, setActiveClass] = useState("ALL");
   const [activeFolder, setActiveFolder] = useState<FolderFilter>("all");
@@ -56,9 +58,9 @@ export default function Decks() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["decks"] });
       setDeletingDeck(null);
-      toast.success("Deck deleted");
+      toast.success(t("library.deckDeleted"));
     },
-    onError: () => toast.error("Could not delete that deck"),
+    onError: () => toast.error(t("library.deleteFailed")),
   });
   const publish = useMutation({
     mutationFn: (deck: DeckSummary) => apiPost<DeckSummary>(`/decks/${deck.id}/publish`),
@@ -66,9 +68,9 @@ export default function Decks() {
       qc.invalidateQueries({ queryKey: ["decks"] });
       qc.invalidateQueries({ queryKey: ["deck", saved.id] });
       const ok = await copyText(`${window.location.origin}/public/decks/${saved.id}`);
-      toast.success(ok ? "Deck published — public link copied" : "Deck published");
+      toast.success(ok ? t("library.publishedAndCopied") : t("library.published"));
     },
-    onError: () => toast.error("Could not publish this deck"),
+    onError: () => toast.error(t("library.publishFailed")),
   });
 
   const decks = decksQuery.data ?? [];
@@ -102,15 +104,15 @@ export default function Decks() {
 
   async function handleCopy(deck: DeckSummary) {
     const ok = await copyText(deck.code);
-    if (ok) toast.success(`Copied “${deck.name}” — paste it in Hearthstone`);
-    else toast.error("Copy failed — select the code manually");
+    if (ok) toast.success(t("library.copiedToHearthstone", { name: deck.name }));
+    else toast.error(t("library.copyFailed"));
   }
 
   return (
     <AppShell user={user}>
       <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex items-center gap-4"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400"><LibraryBig className="size-5" /></span><div><p className="font-heading text-2xl font-semibold">Your deck library</p><p className="mt-0.5 text-sm text-muted-foreground">{decks.length} {decks.length === 1 ? "deck" : "decks"} stashed · paste a code to add another.</p></div></div>
-        <Button onClick={() => setImportOpen(true)} className="bg-amber-600 text-white hover:bg-amber-500 dark:text-black" data-testid="import-deck-button"><Plus className="mr-1.5 size-4" />Import deck</Button>
+        <div className="flex items-center gap-4"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400"><LibraryBig className="size-5" /></span><div><p className="font-heading text-2xl font-semibold">{t("library.title")}</p><p className="mt-0.5 text-sm text-muted-foreground">{t("library.summary", { count: decks.length })}</p></div></div>
+        <Button onClick={() => setImportOpen(true)} className="bg-amber-600 text-white hover:bg-amber-500 dark:text-black" data-testid="import-deck-button"><Plus className="mr-1.5 size-4" />{t("library.importDeck")}</Button>
       </section>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
@@ -123,7 +125,7 @@ export default function Decks() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search decks, tags, notes…"
+                placeholder={t("library.search")}
                 className="pl-9"
                 data-testid="deck-search-input"
               />
@@ -133,7 +135,7 @@ export default function Decks() {
           <div className="mt-8">
             {decksQuery.isError ? (
           <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-            Deck list unavailable right now. Try again in a moment.
+            {t("library.unavailable")}
           </p>
         ) : visible.length === 0 ? (
           <div
@@ -142,12 +144,12 @@ export default function Decks() {
           >
             <Sparkles className="mx-auto size-8 text-amber-500/70" />
             <p className="mt-4 font-heading text-xl">
-              {decks.length === 0 ? "No decks stashed yet" : "Nothing matches that filter"}
+              {decks.length === 0 ? t("library.empty") : t("library.noMatches")}
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
               {decks.length === 0
-                ? "Copy a deck from Hearthstone and paste the code here."
-                : "Try another class or clear the search."}
+                ? t("library.emptyDescription")
+                : t("library.noMatchesDescription")}
             </p>
           </div>
             ) : (
@@ -163,7 +165,7 @@ export default function Decks() {
                 onCopy={handleCopy}
                 onShare={(deckToShare) => {
                   if (deckToShare.is_public) {
-                    copyText(`${window.location.origin}/public/decks/${deckToShare.id}`).then((ok) => toast[ok ? "success" : "error"](ok ? "Public link copied" : "Could not copy the public link"));
+                    copyText(`${window.location.origin}/public/decks/${deckToShare.id}`).then((ok) => toast[ok ? "success" : "error"](ok ? t("library.publicLinkCopied") : t("library.publicLinkCopyFailed")));
                   } else {
                     publish.mutate(deckToShare);
                   }
