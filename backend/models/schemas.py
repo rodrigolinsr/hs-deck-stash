@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
@@ -197,6 +198,128 @@ class DeckPreview(DeckDecoded):
 
 class DeleteResult(BaseModel):
     deleted: bool
+
+
+class DuelCreateRequest(BaseModel):
+    challenger_name: str = Field(min_length=1, max_length=60)
+    challenged_name: str = Field(min_length=1, max_length=60)
+    format: Literal["STANDARD", "WILD"] = "STANDARD"
+    best_of: Literal[3, 5] = 3
+    bans_per_player: int = Field(default=1, ge=0, le=2)
+    website: str = Field(default="", max_length=200)
+
+
+class DuelVersionRequest(BaseModel):
+    expected_version: int = Field(ge=1)
+
+
+class DuelNameRequest(DuelVersionRequest):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class DuelDeckRequest(DuelVersionRequest):
+    code: str = Field(min_length=8, max_length=2000)
+
+
+class DuelBanRequest(DuelVersionRequest):
+    deck_ids: list[str]
+
+
+class DuelGameRequest(DuelVersionRequest):
+    winner_role: Literal["challenger", "challenged"]
+    challenger_deck_id: str
+    challenged_deck_id: str
+
+
+class DuelDeck(BaseModel):
+    id: str
+    code: str
+    hero_class: str
+    hero_class_name: str
+    format: str
+    card_count: int
+    cards: list[DeckCard] = []
+
+
+class PublicDuelDeck(DuelDeck):
+    duel_id: str
+    player_name: str
+    player_role: Literal["challenger", "challenged"]
+    opponent_name: str
+    best_of: Literal[3, 5]
+    bans_per_player: int
+
+
+class DuelPlayer(BaseModel):
+    role: Literal["challenger", "challenged"]
+    name: str
+    claimed: bool
+    ready: bool
+    deck_count: int
+    decks: list[DuelDeck] | None = None
+    ban_submitted: bool
+    banned_deck_ids: list[str] | None = None
+
+
+class DuelGame(BaseModel):
+    id: str
+    winner_role: Literal["challenger", "challenged"]
+    challenger_deck_id: str
+    challenged_deck_id: str
+    recorded_by: Literal["challenger", "challenged"]
+    created_at: datetime
+
+
+class DuelView(BaseModel):
+    id: str
+    phase: Literal["lineup_submission", "banning", "active", "completed"]
+    viewer_role: Literal["challenger", "challenged", "spectator"]
+    format: Literal["STANDARD", "WILD"]
+    best_of: Literal[3, 5]
+    bans_per_player: int
+    required_decks: int
+    wins_required: int
+    version: int
+    challenger: DuelPlayer
+    challenged: DuelPlayer
+    games: list[DuelGame] = []
+    score: dict[str, int]
+    winning_deck_ids: dict[str, list[str]]
+    created_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None = None
+
+
+class DuelCreated(BaseModel):
+    duel: DuelView
+    challenger_token: str
+    invite_token: str
+
+
+class DuelClaimed(BaseModel):
+    duel: DuelView
+    token: str
+
+
+class DuelInvite(BaseModel):
+    invite_token: str
+
+
+class DuelDirectoryItem(BaseModel):
+    id: str
+    phase: str
+    format: str
+    best_of: int
+    bans_per_player: int
+    challenger_name: str
+    challenged_name: str
+    score: dict[str, int]
+    game_count: int
+    updated_at: datetime
+
+
+class DuelDirectoryPage(BaseModel):
+    items: list[DuelDirectoryItem]
 
 
 def new_id() -> str:

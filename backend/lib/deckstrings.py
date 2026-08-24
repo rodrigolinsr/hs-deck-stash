@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import re
 from io import BytesIO
 from typing import Any
 
@@ -36,6 +37,16 @@ class DeckstringError(ValueError):
     """Raised when a deck code cannot be parsed."""
 
 
+_DECKSTRING_LINE = re.compile(r"^\s*([A-Za-z0-9+/]{20,}={0,2})\s*$", re.MULTILINE)
+
+
+def extract_deckstring(value: str) -> str:
+    """Return the deck-string line from either a raw code or a full deck export."""
+    text = (value or "").strip()
+    match = _DECKSTRING_LINE.search(text)
+    return match.group(1) if match else text
+
+
 def _read_varint(stream: BytesIO) -> int:
     value = 0
     shift = 0
@@ -53,7 +64,7 @@ def _read_varint(stream: BytesIO) -> int:
 
 
 def decode_deckstring(deckstring: str) -> dict[str, Any]:
-    code = (deckstring or "").strip()
+    code = extract_deckstring(deckstring)
     if not code:
         raise DeckstringError("Deck code is empty")
     try:

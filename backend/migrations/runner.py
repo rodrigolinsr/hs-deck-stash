@@ -20,6 +20,7 @@ MIGRATIONS: list[Migration] = [
     ("004_add_folders", "migrations.versions.004_add_folders"),
     ("005_unique_user_identity", "migrations.versions.005_unique_user_identity"),
     ("006_public_deck_discovery", "migrations.versions.006_public_deck_discovery"),
+    ("007_public_duels", "migrations.versions.007_public_duels"),
 ]
 
 

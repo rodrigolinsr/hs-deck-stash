@@ -1,22 +1,41 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("login is rebranded, uses local artwork, and has no demo autofill", async ({ page }) => {
-  await page.goto("/login");
+async function openSignIn(page: Page) {
+  await page.locator("header").getByRole("button", { name: "Sign in", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  return dialog;
+}
+
+async function signIn(page: Page) {
+  await page.goto("/");
+  const dialog = await openSignIn(page);
+  await dialog.getByLabel("Email").fill("demo@deckstash.app");
+  await dialog.getByLabel("Password").fill("tavern123");
+  await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByTestId("import-deck-button")).toBeVisible();
+}
+
+test("sign-in modal is branded and has no demo autofill", async ({ page }) => {
+  await page.goto("/");
+  const dialog = await openSignIn(page);
 
   await expect(page.getByAltText("HSDeckStash").first()).toBeVisible();
-  await expect(page.locator('img[src="/tavern.jpeg"]')).toHaveCount(1);
+  await expect(dialog.getByLabel("Email")).toHaveValue("");
+  await expect(dialog.getByLabel("Password")).toHaveValue("");
   await expect(page.getByTestId("auth-fill-demo-button")).toHaveCount(0);
   await expect(page.getByText("Demo account")).toHaveCount(0);
 });
 
 test("theme toggle and a long deck code keep the interface usable", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/");
   await page.getByTestId("theme-toggle").click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 
-  await page.getByTestId("auth-email-input").fill("demo@deckstash.app");
-  await page.getByTestId("auth-password-input").fill("tavern123");
-  await page.getByTestId("auth-submit-button").click();
+  const authDialog = await openSignIn(page);
+  await authDialog.getByLabel("Email").fill("demo@deckstash.app");
+  await authDialog.getByLabel("Password").fill("tavern123");
+  await authDialog.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByTestId("import-deck-button")).toBeVisible();
 
   await expect(page.locator('[data-testid^="edit-deck-button-"]').first()).toBeVisible();
@@ -34,10 +53,7 @@ test("theme toggle and a long deck code keep the interface usable", async ({ pag
 });
 
 test("an annotated Hearthstone paste proposes its deck name before filling the form", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByTestId("auth-email-input").fill("demo@deckstash.app");
-  await page.getByTestId("auth-password-input").fill("tavern123");
-  await page.getByTestId("auth-submit-button").click();
+  await signIn(page);
   await page.getByTestId("import-deck-button").click();
 
   const exportText = [
@@ -59,17 +75,14 @@ test("an annotated Hearthstone paste proposes its deck name before filling the f
 });
 
 test("profile name submits and reports its saved state", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByTestId("auth-email-input").fill("demo@deckstash.app");
-  await page.getByTestId("auth-password-input").fill("tavern123");
-  await page.getByTestId("auth-submit-button").click();
-  await page.getByTestId("profile-link").click();
+  await signIn(page);
+  await page.locator('[data-testid="profile-link"]:visible, a[aria-label="Profile settings"]:visible').click();
 
   const name = page.locator("#profile-name");
   await name.fill("HSDeckStash Demo");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByTestId("profile-save-status")).toContainText("Saved");
-  await expect(page.getByTestId("profile-link")).toContainText("HSDeckStash Demo");
+  await expect(name).toHaveValue("HSDeckStash Demo");
 
   // Leave the shared local demo account in its normal state for subsequent tests.
   await name.fill("demo");
@@ -77,20 +90,18 @@ test("profile name submits and reports its saved state", async ({ page }) => {
   await expect(page.getByTestId("profile-save-status")).toContainText("Saved");
 });
 
-test("mobile login keeps its deck-library introduction", async ({ page }, testInfo) => {
+test("mobile landing page opens the shared sign-in modal", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "This is the compact mobile layout only.");
-  await page.goto("/login");
-  await expect(page.getByTestId("mobile-login-intro")).toBeVisible();
-  await expect(page.getByTestId("mobile-login-intro")).toContainText("Never lose a great deck code.");
-  await expect(page.getByTestId("mobile-why-use")).toContainText("Why use HSDeckStash?");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Discover a deck. Make it yours." })).toBeVisible();
+  const dialog = await openSignIn(page);
+  await expect(dialog.getByLabel("Email")).toBeVisible();
+  await expect(dialog.getByLabel("Password")).toBeVisible();
 });
 
 test("folders can be created and used as a deck filter", async ({ page }) => {
   const folderName = `Folder check ${Date.now()}`;
-  await page.goto("/login");
-  await page.getByTestId("auth-email-input").fill("demo@deckstash.app");
-  await page.getByTestId("auth-password-input").fill("tavern123");
-  await page.getByTestId("auth-submit-button").click();
+  await signIn(page);
 
   await page.getByTestId("create-folder-button").click();
   const dialog = page.getByRole("dialog");
@@ -104,10 +115,7 @@ test("folders can be created and used as a deck filter", async ({ page }) => {
 });
 
 test("deck folder selector displays a folder name, never its internal ID", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByTestId("auth-email-input").fill("demo@deckstash.app");
-  await page.getByTestId("auth-password-input").fill("tavern123");
-  await page.getByTestId("auth-submit-button").click();
+  await signIn(page);
   await page.getByTestId("import-deck-button").click();
-  await expect(page.getByTestId("deck-folder-select")).toHaveText("Unfiled");
+  await expect(page.getByTestId("deck-folder-select")).toContainText("Unfiled");
 });

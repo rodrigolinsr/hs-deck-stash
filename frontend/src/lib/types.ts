@@ -114,3 +114,90 @@ export interface DeckPreview {
 export interface DeleteResult {
   deleted: boolean;
 }
+
+export type DuelRole = "challenger" | "challenged";
+export type DuelViewerRole = DuelRole | "spectator";
+export type DuelPhase = "lineup_submission" | "banning" | "active" | "completed";
+
+export interface DuelDeck {
+  id: string;
+  code: string;
+  hero_class: string;
+  hero_class_name: string;
+  format: string;
+  card_count: number;
+  cards: DeckCard[];
+}
+
+export interface PublicDuelDeck extends DuelDeck {
+  duel_id: string;
+  player_name: string;
+  player_role: DuelRole;
+  opponent_name: string;
+  best_of: 3 | 5;
+  bans_per_player: number;
+}
+
+export interface DuelPlayer {
+  role: DuelRole;
+  name: string;
+  claimed: boolean;
+  ready: boolean;
+  deck_count: number;
+  decks: DuelDeck[] | null;
+  ban_submitted: boolean;
+  banned_deck_ids: string[] | null;
+}
+
+export interface DuelGame {
+  id: string;
+  winner_role: DuelRole;
+  challenger_deck_id: string;
+  challenged_deck_id: string;
+  recorded_by: DuelRole;
+  created_at: string;
+}
+
+export interface DuelView {
+  id: string;
+  phase: DuelPhase;
+  viewer_role: DuelViewerRole;
+  format: "STANDARD" | "WILD";
+  best_of: 3 | 5;
+  bans_per_player: number;
+  required_decks: number;
+  wins_required: number;
+  version: number;
+  challenger: DuelPlayer;
+  challenged: DuelPlayer;
+  games: DuelGame[];
+  score: Record<DuelRole, number>;
+  winning_deck_ids: Record<DuelRole, string[]>;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
+export interface DuelCreated {
+  duel: DuelView;
+  challenger_token: string;
+  invite_token: string;
+}
+
+export interface DuelClaimed { duel: DuelView; token: string; }
+export interface DuelInvite { invite_token: string; }
+
+export interface DuelDirectoryItem {
+  id: string;
+  phase: DuelPhase;
+  format: string;
+  best_of: number;
+  bans_per_player: number;
+  challenger_name: string;
+  challenged_name: string;
+  score: Record<DuelRole, number>;
+  game_count: number;
+  updated_at: string;
+}
+
+export interface DuelDirectoryPage { items: DuelDirectoryItem[]; }

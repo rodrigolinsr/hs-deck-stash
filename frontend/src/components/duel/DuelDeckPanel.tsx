@@ -1,0 +1,54 @@
+import { Ban, Check, Copy, Crown, ExternalLink, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/clipboard";
+import { classTheme } from "@/lib/hsclasses";
+import type { DuelDeck } from "@/lib/types";
+
+interface Props {
+  deck: DuelDeck;
+  banned?: boolean;
+  retired?: boolean;
+  removable?: boolean;
+  selectable?: boolean;
+  selected?: boolean;
+  onRemove?: () => void;
+  onSelect?: () => void;
+  publicUrl?: string;
+}
+
+export default function DuelDeckPanel({ deck, banned, retired, removable, selectable, selected, onRemove, onSelect, publicUrl }: Props) {
+  const theme = classTheme(deck.hero_class);
+  return <article className={`overflow-hidden rounded-2xl border bg-card shadow-sm ${selected ? "border-red-500 ring-2 ring-red-500/20" : ""} ${banned ? "opacity-65" : ""}`} style={selected ? undefined : { borderColor: `${theme.color}55` }}>
+    <div className="relative flex h-14 items-center gap-3 overflow-hidden border-b px-3" style={{ borderColor: `${theme.color}55`, background: theme.bg }}>
+      {theme.image ? <img src={theme.image} alt="" className="absolute inset-0 size-full object-cover object-[center_45%] opacity-55" /> : null}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/70" />
+      <div className="absolute inset-x-0 bottom-0 h-1" style={{ background: theme.color }} />
+      <div className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-black/25">
+        {theme.icon ? <img src={theme.icon} alt="" className="size-8" /> : <span className="font-heading text-lg font-semibold text-white">{deck.hero_class_name.slice(0, 1)}</span>}
+      </div>
+      <div className="relative min-w-0 flex-1 text-white"><h3 className="truncate font-heading text-lg font-semibold leading-tight">{deck.hero_class_name}</h3><p className="font-mono text-xs text-white/70">{deck.card_count} cards · {deck.format}</p></div>
+      <div className="relative flex items-center gap-1.5">
+        {banned ? <span className="flex items-center gap-1 rounded-full bg-red-950/70 px-2 py-1 text-xs font-medium text-red-100"><Ban className="size-3"/>Banned</span> : null}
+        {retired ? <span className="flex items-center gap-1 rounded-full bg-emerald-950/70 px-2 py-1 text-xs font-medium text-emerald-100"><Crown className="size-3"/>Won</span> : null}
+        {publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer" className="inline-flex size-7 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white" aria-label={`Open public ${deck.hero_class_name} deck in a new tab`}><ExternalLink className="size-4"/></a> : null}
+        {removable ? <Button variant="ghost" size="icon-sm" aria-label={`Remove ${deck.hero_class_name} deck`} onClick={onRemove} className="text-white/80 hover:bg-white/10 hover:text-white"><Trash2 className="size-4"/></Button> : null}
+        {selectable ? <Button type="button" variant={selected ? "destructive" : "outline"} size="sm" aria-pressed={selected} onClick={onSelect} className="border-white/25 bg-black/15 text-white hover:bg-black/30 hover:text-white">{selected ? <><Check className="mr-1 size-4"/>Selected</> : <><Ban className="mr-1 size-4"/>Ban</>}</Button> : null}
+      </div>
+    </div>
+    <details className="group" open>
+      <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">Full deck list <span className="group-open:hidden">({deck.cards.length} cards)</span></summary>
+      <div className="grid gap-px border-t bg-border sm:grid-cols-2">
+        {deck.cards.map((card) => <div key={card.dbf_id} className="relative flex min-w-0 items-center bg-card text-sm">
+          <span className="flex size-8 shrink-0 items-center justify-center bg-primary font-mono text-xs font-bold text-primary-foreground">{card.cost}</span>
+          <span className="min-w-0 flex-1 truncate px-2 font-medium">{card.name}</span>
+          <span className="pr-3 font-mono text-xs font-semibold text-muted-foreground">{card.rarity === "LEGENDARY" ? "★" : `${card.count}×`}</span>
+        </div>)}
+      </div>
+    </details>
+    <footer className="flex flex-col gap-2 border-t p-2.5 sm:flex-row">
+      <Button variant="outline" size="sm" className="flex-1" onClick={async () => { const copied = await copyText(deck.code); toast[copied ? "success" : "error"](copied ? "Deck code copied" : "Could not copy the deck code"); }}><Copy className="mr-1.5 size-3.5"/>Copy deck code</Button>
+      {publicUrl ? <Button variant="outline" size="sm" className="flex-1" render={<a href={publicUrl} target="_blank" rel="noreferrer"/>}><ExternalLink className="mr-1.5 size-3.5"/>Open deck page</Button> : null}
+    </footer>
+  </article>;
+}
