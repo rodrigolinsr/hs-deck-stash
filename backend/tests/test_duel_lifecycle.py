@@ -49,6 +49,16 @@ def test_complete_anonymous_duel_flow():
             assert spectator.status_code == 200
             assert spectator.json()["viewer_role"] == "spectator"
             assert spectator.json()["challenger"]["decks"] is None
+            widget = client.get(api_url(f"/duels/{duel_id}/widget"))
+            assert widget.status_code == 200
+            assert widget.headers["cache-control"] == "no-store"
+            assert widget.json() == {
+                "id": duel_id, "phase": "lineup_submission", "format": "STANDARD", "best_of": 3,
+                "wins_required": 2, "version": 1, "challenger_name": f"QA Challenger {marker}",
+                "challenged_name": f"QA Opponent {marker}", "score": {"challenger": 0, "challenged": 0},
+                "updated_at": widget.json()["updated_at"],
+            }
+            assert client.get(api_url(f"/duels/{duel_id}/widget?after_version=1")).status_code == 204
             assert client.get(api_url(f"/duels/{duel_id}/decks/not-yet/public")).status_code == 404
             assert client.get(api_url(f"/duels/{duel_id}"), headers={"X-Duel-Token": "invalid"}).status_code == 403
 

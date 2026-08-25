@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Ban, Check, CheckCircle2, Clipboard, Crown, Eye, LoaderCircle, LockKeyhole, RotateCcw, Send, ShieldCheck, Swords, Trophy, UserRound } from "lucide-react";
+import { Ban, Check, CheckCircle2, Clipboard, Crown, Eye, LoaderCircle, LockKeyhole, MonitorPlay, RotateCcw, Send, ShieldCheck, Swords, Trophy, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import AppShell from "@/components/AppShell";
 import DuelDeckPanel from "@/components/duel/DuelDeckPanel";
@@ -12,6 +13,7 @@ import { ApiError } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { parseDeckClipboard } from "@/lib/deckClipboard";
 import { classTheme } from "@/lib/hsclasses";
+import { useLocale } from "@/lib/locale";
 import { duelClaim, duelDelete, duelGet, duelPost } from "@/lib/duelApi";
 import type { DuelClaimed, DuelDeck, DuelInvite, DuelPlayer, DuelRole, DuelView } from "@/lib/types";
 
@@ -26,6 +28,8 @@ function message(error: unknown) {
 export default function DuelPage() {
   const { duelId = "" } = useParams();
   const { user } = useCurrentUser();
+  const { locale } = useLocale();
+  const { t } = useTranslation();
   const location = useLocation();
   const queryClient = useQueryClient();
   const params = new URLSearchParams(location.hash.slice(1));
@@ -92,6 +96,7 @@ export default function DuelPage() {
 
   const inviteUrl = inviteToken ? `${window.location.origin}/duels/${duelId}#invite=${encodeURIComponent(inviteToken)}` : null;
   const spectatorUrl = `${window.location.origin}/duels/${duelId}`;
+  const overlayUrl = `${window.location.origin}/duels/${duelId}/overlay?lang=${encodeURIComponent(locale)}`;
   const submit = (path: string, body: object = {}) => duel && update.mutate({ path: `/${duel.id}${path}`, body: { expected_version: duel.version, ...body } });
   const toggleBan = (id: string) => duel && setSelectedBans((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < duel.bans_per_player ? [...current, id] : current);
 
@@ -111,13 +116,14 @@ export default function DuelPage() {
         <div className="flex items-center justify-center gap-5 rounded-2xl bg-muted px-7 py-4"><div className="text-center"><p className="text-xs text-muted-foreground">{duel.challenger.name}</p><p className="font-heading text-4xl font-bold">{duel.score.challenger}</p></div><Swords className="size-6 text-amber-600"/><div className="text-center"><p className="text-xs text-muted-foreground">{duel.challenged.name}</p><p className="font-heading text-4xl font-bold">{duel.score.challenged}</p></div></div>
       </div>
       <div className="mt-6 grid grid-cols-3 gap-2" aria-label="Duel progress">{phaseNames.map((name, index) => <div key={name} className={`rounded-xl border p-3 text-center text-sm font-medium ${index <= phaseIndex ? "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300" : "text-muted-foreground"}`}>{index < phaseIndex ? <Check className="mr-1 inline size-4"/> : null}{name}</div>)}</div>
-      <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => { copyText(spectatorUrl); toast.success("Spectator link copied"); }}><Clipboard className="mr-1.5 size-4"/>Copy spectator link</Button>{myRole === "challenger" && !duel.challenged.claimed ? <>{inviteUrl ? <Button variant="outline" size="sm" onClick={() => { copyText(inviteUrl); toast.success("Opponent invite copied"); }}><Send className="mr-1.5 size-4"/>Copy opponent invite</Button> : null}<Button variant="ghost" size="sm" disabled={rotateInvite.isPending} onClick={() => rotateInvite.mutate()}><RotateCcw className="mr-1.5 size-4"/>{inviteUrl ? "Replace invite" : "Generate opponent invite"}</Button></> : null}</div>
+      <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => { copyText(spectatorUrl); toast.success("Spectator link copied"); }}><Clipboard className="mr-1.5 size-4"/>Copy spectator link</Button><Button variant="outline" size="sm" title="Add this URL as an OBS Browser Source at 960 × 180" onClick={() => { copyText(overlayUrl); toast.success(t("overlay.urlCopied")); }}><MonitorPlay className="mr-1.5 size-4"/>{t("overlay.copyUrl")}</Button>{myRole === "challenger" && !duel.challenged.claimed ? <>{inviteUrl ? <Button variant="outline" size="sm" onClick={() => { copyText(inviteUrl); toast.success("Opponent invite copied"); }}><Send className="mr-1.5 size-4"/>Copy opponent invite</Button> : null}<Button variant="ghost" size="sm" disabled={rotateInvite.isPending} onClick={() => rotateInvite.mutate()}><RotateCcw className="mr-1.5 size-4"/>{inviteUrl ? "Replace invite" : "Generate opponent invite"}</Button></> : null}</div>
+      <p className="mt-2 text-xs text-muted-foreground">{t("overlay.setupHint")}</p>
     </header>
 
     <div className="sr-only" aria-live="polite">Duel phase: {phaseNames[phaseIndex]}</div>
     {duel.phase === "lineup_submission" ? <section className="mt-6 rounded-2xl border border-blue-500/20 bg-blue-500/10 p-4 text-sm"><div className="flex gap-3"><LockKeyhole className="mt-0.5 size-5 shrink-0 text-blue-600"/><div><p className="font-medium">Lineups stay hidden until both players are ready.</p><p className="mt-1 text-muted-foreground">Each player needs exactly {duel.required_decks} unique-class decks. Ready players can still unlock their lineup until the other player is ready.</p></div></div></section> : null}
     {duel.phase === "banning" ? <section className="mt-6 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm"><div className="flex gap-3"><Ban className="mt-0.5 size-5 shrink-0 text-red-600"/><div><p className="font-medium">Choose {duel.bans_per_player} opponent {duel.bans_per_player === 1 ? "deck" : "decks"}.</p><p className="mt-1 text-muted-foreground">Your selection remains secret until both players submit.</p></div></div></section> : null}
-    {duel.phase === "completed" ? <section className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-6 text-center"><Trophy className="mx-auto size-8 text-emerald-600"/><h2 className="mt-2 font-heading text-2xl font-semibold">{duel.score.challenger > duel.score.challenged ? duel.challenger.name : duel.challenged.name} wins the duel!</h2></section> : null}
+    {duel.phase === "completed" ? <section className="duel-winner-banner relative mt-6 overflow-hidden rounded-2xl border border-amber-500/35 bg-gradient-to-br from-amber-500/15 via-card to-emerald-500/10 p-6 text-center"><Trophy className="relative mx-auto size-9 text-amber-600"/><h2 className="relative mt-2 font-heading text-2xl font-semibold">{duel.score.challenger > duel.score.challenged ? duel.challenger.name : duel.challenged.name} wins the duel!</h2></section> : null}
 
     {(duel.phase === "active" || duel.phase === "completed") ? myRole ? <section className="mt-6 grid gap-6 xl:grid-cols-2"><MatchControl duel={duel} challengerDeck={challengerDeck} challengedDeck={challengedDeck} winner={winner} setChallengerDeck={setChallengerDeck} setChallengedDeck={setChallengedDeck} setWinner={setWinner} submit={submit} pending={update.isPending}/><MatchResults duel={duel}/></section> : <div className="mx-auto mt-6 w-full max-w-3xl"><MatchResults duel={duel}/></div> : null}
 

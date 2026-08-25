@@ -178,6 +178,19 @@ export interface DuelView {
   completed_at: string | null;
 }
 
+export interface DuelWidgetView {
+  id: string;
+  phase: DuelPhase;
+  format: "STANDARD" | "WILD";
+  best_of: 3 | 5;
+  wins_required: number;
+  version: number;
+  challenger_name: string;
+  challenged_name: string;
+  score: Record<DuelRole, number>;
+  updated_at: string;
+}
+
 export interface DuelCreated {
   duel: DuelView;
   challenger_token: string;

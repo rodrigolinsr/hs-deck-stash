@@ -27,6 +27,7 @@ from models.schemas import (
     PublicDuelDeck,
     DuelVersionRequest,
     DuelView,
+    DuelWidgetView,
 )
 from routers.decoding import build_decoded
 
@@ -137,6 +138,17 @@ def _view(doc: dict, viewer: Role | None) -> DuelView:
     )
 
 
+def _widget_view(doc: dict) -> DuelWidgetView:
+    """Return only the state a public broadcast scoreboard needs."""
+    _, wins_required = _required(doc["best_of"], doc["bans_per_player"])
+    return DuelWidgetView(
+        id=doc["id"], phase=doc["phase"], format=doc["format"], best_of=doc["best_of"],
+        wins_required=wins_required, version=doc["version"],
+        challenger_name=doc["challenger"]["name"], challenged_name=doc["challenged"]["name"],
+        score=_score(doc), updated_at=doc["updated_at"],
+    )
+
+
 async def _load(duel_id: str) -> dict:
     doc = await db.duels.find_one({"id": duel_id})
     if not doc:
@@ -212,6 +224,18 @@ async def list_duels(status: str | None = Query(None), search: str | None = Quer
         challenged_name=d["challenged"]["name"], score=_score(d), game_count=len(d.get("games", [])),
         updated_at=d["updated_at"],
     ) for d in docs])
+
+
+@router.get("/{duel_id}/widget", response_model=DuelWidgetView | None, responses={204: {"description": "No state change"}})
+async def get_duel_widget(duel_id: str, response: Response, after_version: int | None = None):
+    """Public, versioned data for browser-source score overlays."""
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    doc = await _load(duel_id)
+    if after_version is not None and after_version == doc["version"]:
+        response.status_code = 204
+        return None
+    return _widget_view(doc)
 
 
 @router.get("/{duel_id}", response_model=DuelView | None, responses={204: {"description": "No state change"}})

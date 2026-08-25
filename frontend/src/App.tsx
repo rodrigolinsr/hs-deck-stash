@@ -9,6 +9,7 @@ import PlayersPage from "@/pages/PlayersPage";
 import DuelsPage from "@/pages/DuelsPage";
 import DuelPage from "@/pages/DuelPage";
 import PublicDuelDeckPage from "@/pages/PublicDuelDeckPage";
+import DuelOverlayPage from "@/pages/DuelOverlayPage";
 import ProfilePage from "@/pages/ProfilePage";
 import { ResetPasswordPage, VerifyEmailPage } from "@/pages/EmailActionPage";
 import { AuthDialogProvider } from "@/components/AppShell";
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="/players" element={<PlayersPage />} />
         <Route path="/duels" element={<DuelsPage />} />
         <Route path="/duels/:duelId/decks/:deckId" element={<PublicDuelDeckPage />} />
+        <Route path="/duels/:duelId/overlay" element={<DuelOverlayPage />} />
         <Route path="/duels/:duelId" element={<DuelPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />

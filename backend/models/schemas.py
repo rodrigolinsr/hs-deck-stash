@@ -290,6 +290,20 @@ class DuelView(BaseModel):
     completed_at: datetime | None = None
 
 
+class DuelWidgetView(BaseModel):
+    """Public, stream-safe state used by the lightweight OBS overlay."""
+    id: str
+    phase: Literal["lineup_submission", "banning", "active", "completed"]
+    format: Literal["STANDARD", "WILD"]
+    best_of: Literal[3, 5]
+    wins_required: int
+    version: int
+    challenger_name: str
+    challenged_name: str
+    score: dict[str, int]
+    updated_at: datetime
+
+
 class DuelCreated(BaseModel):
     duel: DuelView
     challenger_token: str

@@ -149,6 +149,14 @@
     }
 }
 
+body.duel-widget-page {
+  background: transparent !important;
+}
+
+body.duel-widget-page #root {
+  min-height: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
