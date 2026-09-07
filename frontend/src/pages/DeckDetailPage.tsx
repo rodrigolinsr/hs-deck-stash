@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { formatDeckClipboard } from "@/lib/deckClipboard";
 import { classTheme } from "@/lib/hsclasses";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import type { DeckDetail, DeleteResult, HsReplayStatsResponse } from "@/lib/types";
@@ -162,7 +163,7 @@ export default function DeckDetailPage() {
                 <Button
                   size="sm"
                   onClick={async () => {
-                    const ok = await copyText(deck.code);
+                    const ok = await copyText(formatDeckClipboard({ name: deck.name, code: deck.code, heroClassName: deck.hero_class_name, format: deck.format, cards: deck.cards }));
                     if (ok) toast.success("Deck code copied — paste it in Hearthstone");
                     else toast.error("Copy failed — select the code manually");
                   }}

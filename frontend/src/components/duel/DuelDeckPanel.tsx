@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { copyText } from "@/lib/clipboard";
+import { formatDeckClipboard } from "@/lib/deckClipboard";
 import { classTheme, RARITY_COLORS } from "@/lib/hsclasses";
 import type { DeckCard, DuelDeck } from "@/lib/types";
 import { useTranslation } from "react-i18next";
@@ -70,7 +71,7 @@ export default function DuelDeckPanel({ deck, banned, retired, removable, select
       </div>
     </details>
     <footer className="flex flex-col gap-2 border-t p-2.5 sm:flex-row">
-      <Button variant="outline" size="sm" className="flex-1" onClick={async () => { const copied = await copyText(deck.code); toast[copied ? "success" : "error"](copied ? t("deck.codeCopied") : t("deck.copyFailed")); }}><Copy className="mr-1.5 size-3.5"/>{t("deck.copyCode")}</Button>
+      <Button variant="outline" size="sm" className="flex-1" onClick={async () => { const copied = await copyText(formatDeckClipboard({ name: `${deck.hero_class_name} deck`, code: deck.code, heroClassName: deck.hero_class_name, format: deck.format, cards: deck.cards })); toast[copied ? "success" : "error"](copied ? t("deck.codeCopied") : t("deck.copyFailed")); }}><Copy className="mr-1.5 size-3.5"/>{t("deck.copyCode")}</Button>
       {publicUrl ? <Button variant="outline" size="sm" className="flex-1" render={<a href={publicUrl} target="_blank" rel="noreferrer"/>}><ExternalLink className="mr-1.5 size-3.5"/>{t("deck.openDeckPage")}</Button> : null}
     </footer>
   </article>;

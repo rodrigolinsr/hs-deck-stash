@@ -13,8 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { formatDeckClipboard } from "@/lib/deckClipboard";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import type { DeckSummary, DeleteResult, Folder, HsReplayStatsResponse } from "@/lib/types";
+import type { DeckDetail, DeckSummary, DeleteResult, Folder, HsReplayStatsResponse } from "@/lib/types";
 import { useTranslation } from "react-i18next";
 
 export default function Decks() {
@@ -103,9 +104,17 @@ export default function Decks() {
   }
 
   async function handleCopy(deck: DeckSummary) {
-    const ok = await copyText(deck.code);
-    if (ok) toast.success(t("library.copiedToHearthstone", { name: deck.name }));
-    else toast.error(t("library.copyFailed"));
+    try {
+      const detail = await apiGet<DeckDetail>(`/decks/${deck.id}`);
+      const ok = await copyText(formatDeckClipboard({
+        name: detail.name, code: detail.code, heroClassName: detail.hero_class_name,
+        format: detail.format, cards: detail.cards,
+      }));
+      if (ok) toast.success(t("library.copiedToHearthstone", { name: deck.name }));
+      else toast.error(t("library.copyFailed"));
+    } catch {
+      toast.error(t("library.copyFailed"));
+    }
   }
 
   return (

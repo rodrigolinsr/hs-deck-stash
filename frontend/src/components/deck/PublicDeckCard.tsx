@@ -4,8 +4,10 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/clipboard";
+import { formatDeckClipboard } from "@/lib/deckClipboard";
+import { apiGet } from "@/lib/api";
 import { classTheme } from "@/lib/hsclasses";
-import type { HsReplayDeckStat, PublicDeckSummary } from "@/lib/types";
+import type { HsReplayDeckStat, PublicDeckDetail, PublicDeckSummary } from "@/lib/types";
 import { useTranslation } from "react-i18next";
 import { useLocale } from "@/lib/locale";
 
@@ -15,8 +17,13 @@ export default function PublicDeckCard({ deck, showAuthor = true, stat, statsLoa
   const { locale } = useLocale();
 
   async function copyCode() {
-    const copied = await copyText(deck.code);
-    toast[copied ? "success" : "error"](copied ? t("deck.codeCopied") : t("deck.copyFailed"));
+    try {
+      const detail = await apiGet<PublicDeckDetail>(`/public/decks/${deck.id}`);
+      const copied = await copyText(formatDeckClipboard({ name: detail.name, code: detail.code, heroClassName: detail.hero_class_name, format: detail.format, cards: detail.cards }));
+      toast[copied ? "success" : "error"](copied ? t("deck.codeCopied") : t("deck.copyFailed"));
+    } catch {
+      toast.error(t("deck.copyFailed"));
+    }
   }
 
   return (
