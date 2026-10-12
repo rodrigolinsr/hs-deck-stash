@@ -65,7 +65,9 @@ use the local-development `compose.yaml` in Coolify.
 
 - Deploys are safe to repeat: migrations are recorded in `schema_migrations`.
 - Card definitions are versioned, but new card releases still need a deliberate
-  refresh. Run `python -c 'import asyncio; from lib.cards import refresh_cards;
-  asyncio.run(refresh_cards())'` inside the backend container after a new set,
-  or add it as a scheduled Coolify task.
+  refresh. Run `./update-cards` from `/app` inside the backend container after a
+  new set, or use `/app/update-cards` as a scheduled Coolify task. It prints the
+  refreshed card count and does not create demo users or decks. Redeploy an image
+  containing the script first; older images can use
+  `python -c 'import asyncio; from lib.cards import refresh_cards; print(asyncio.run(refresh_cards()))'`.
 - Never run `python seed.py` in production: it creates the demo account.

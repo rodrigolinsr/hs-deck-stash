@@ -60,10 +60,21 @@ Card metadata comes from [HearthstoneJSON](https://hearthstonejson.com/), not fr
 To populate or refresh the cache locally:
 
 ```bash
-docker compose exec backend python -c "import asyncio; from lib.cards import refresh_cards; asyncio.run(refresh_cards())"
+docker compose exec backend ./update-cards
 ```
 
 Run that command after a new Hearthstone set releases. It upserts the new cache before removing stale entries, so a failed download does not empty it.
+
+Both backend images include the executable at `/app/update-cards`. From a backend
+container terminal (including Coolify), run `./update-cards` from `/app`, or use
+`/app/update-cards` from any directory. It prints the refreshed card count and
+does not create demo users or decks. Rebuild/redeploy the image to get the script.
+
+For older images, the equivalent Python command is:
+
+```bash
+python -c "import asyncio; from lib.cards import refresh_cards; print(asyncio.run(refresh_cards()))"
+```
 
 For a disposable local demo, you can also run:
 
