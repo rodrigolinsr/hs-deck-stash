@@ -27,7 +27,8 @@ docker compose exec backend pytest
 ```
 
 Source folders are mounted into the containers, so FastAPI and Vite hot-reload
-when code changes. MongoDB data is retained in the `mongo_data` Docker volume.
+when code changes. MongoDB data is retained in the `mongo_data` Docker volume
+and downloaded card art in the `card_art` volume.
 To intentionally delete that local data, run `docker compose down -v`.
 
 ## Importing Atlas data
