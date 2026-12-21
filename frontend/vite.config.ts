@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -20,6 +21,28 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: "local-card-art",
+      configureServer(server) {
+        // Keep the mount outside Vite's public directory and polling watcher.
+        server.middlewares.use("/card-art", (req, res) => {
+          const file = req.url?.split("?")[0];
+          if (!file || !/^\/(tiles|render)\/[A-Za-z0-9_-]+\.png$/.test(file)) {
+            res.writeHead(404).end();
+            return;
+          }
+          const image = createReadStream(`/srv/card-art${file}`);
+          image.on("error", () => {
+            if (res.headersSent) res.destroy();
+            else res.writeHead(404, { "Cache-Control": "no-store" }).end();
+          });
+          image.on("open", () => {
+            res.writeHead(200, { "Content-Type": "image/png" });
+            image.pipe(res);
+          });
+        });
+      },
+    },
   ],
   resolve: {
     alias: {

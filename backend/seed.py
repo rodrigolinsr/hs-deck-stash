@@ -30,7 +30,7 @@ async def main() -> None:
     count = await cards_count()
     if count == 0:
         print("Downloading HearthstoneJSON card data (one-time)...")
-        count = await refresh_cards()
+        count = await refresh_cards(include_art=False)
     print(f"cards cached: {count}")
 
     user = await db.users.find_one({"email": DEMO_EMAIL})
