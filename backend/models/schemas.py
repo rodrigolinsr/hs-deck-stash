@@ -5,7 +5,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, EmailStr, Field, computed_field, model_validator
+
+from lib.card_art import available_url, render_url, tile_url
 
 
 def _now() -> datetime:
@@ -72,8 +74,18 @@ class DeckCard(BaseModel):
     text: str = ""
     attack: int = 0
     health: int = 0
-    tile_url: str
-    render_url: str
+
+    # Duel snapshots can contain old CDN URLs. Derive both links at response
+    # time so existing duels see newly synced art without a data migration.
+    @computed_field
+    @property
+    def tile_url(self) -> str:
+        return available_url(tile_url(self.card_id))
+
+    @computed_field
+    @property
+    def render_url(self) -> str:
+        return available_url(render_url(self.card_id))
 
 
 class DeckDecoded(BaseModel):

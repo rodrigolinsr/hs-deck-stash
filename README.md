@@ -63,7 +63,11 @@ To populate or refresh the cache locally:
 docker compose exec backend ./update-cards
 ```
 
-Run that command after a new Hearthstone set releases. It upserts the new cache before removing stale entries, so a failed download does not empty it.
+This also fills the shared `card_art` volume in resumable batches. By default it
+downloads tiles for every cached card and renders for collectibles (about 4.7 GB
+in total). Startup and demo seeding only load metadata. See the
+[card art operations guide](COOLIFY_DEPLOYMENT.md#card-art-and-the-hourly-cards-sync-task)
+for a one-off full sync, storage estimates and configuration.
 
 Both backend images include the executable at `/app/update-cards`. From a backend
 container terminal (including Coolify), run `./update-cards` from `/app`, or use

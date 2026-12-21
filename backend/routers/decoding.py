@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
-from lib.cards import cards_by_dbf, ensure_cards, render_url, tile_url
+from lib.cards import cards_by_dbf, ensure_cards
 from lib.deckstrings import CLASS_NAMES, DUST_BY_RARITY, DeckstringError, decode_deckstring
 
 router = APIRouter()
@@ -50,16 +50,12 @@ async def build_decoded(code: str) -> dict[str, Any]:
                 "text": "",
                 "attack": 0,
                 "health": 0,
-                "tile_url": "",
-                "render_url": "",
             })
             continue
         dust += DUST_BY_RARITY.get(meta.get("rarity", "FREE"), 0) * count
         cards.append({
             **meta,
             "count": count,
-            "tile_url": tile_url(meta["card_id"]),
-            "render_url": render_url(meta["card_id"]),
         })
 
     cards.sort(key=lambda c: (c["cost"], c["name"]))

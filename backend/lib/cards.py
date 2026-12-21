@@ -1,16 +1,16 @@
 """HearthstoneJSON card metadata: cached in Mongo, refreshed on demand."""
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import httpx
 from pymongo import ReplaceOne
 
+from lib.card_art import render_url as render_url, sync_card_art, tile_url as tile_url
 from lib.db import db
 
 CARDS_URL = "https://api.hearthstonejson.com/v1/latest/enUS/cards.json"
-TILE_URL = "https://art.hearthstonejson.com/v1/tiles/{card_id}.png"
-RENDER_URL = "https://art.hearthstonejson.com/v1/render/latest/enUS/512x/{card_id}.png"
 # Increment when the filter or compacted document format changes. Existing
 # installations refresh once, avoiding permanent gaps in a previously seeded cache.
 CARD_CACHE_VERSION = 2
@@ -47,8 +47,17 @@ def _should_cache(card: dict[str, Any]) -> bool:
     return bool(card.get("collectible")) or card.get("type") in DECK_PLAYABLE_TYPES
 
 
-async def refresh_cards() -> int:
+async def refresh_cards(*, include_art: bool = True, images_no_time_limit: bool = False) -> int:
     """Download the card list and replace the local cache. Returns doc count."""
+    deadline = None if images_no_time_limit else asyncio.get_running_loop().time() + 240
+    async with asyncio.timeout(270):
+        count, art, etag = await _refresh_metadata()
+    if include_art:
+        await sync_card_art(art, etag, deadline)
+    return count
+
+
+async def _refresh_metadata() -> tuple[int, dict[str, bool], str | None]:
     async with httpx.AsyncClient(
         follow_redirects=True,
         timeout=httpx.Timeout(120.0, connect=15.0),
@@ -56,17 +65,20 @@ async def refresh_cards() -> int:
     ) as http:
         res = await http.get(CARDS_URL)
         res.raise_for_status()
+        etag = res.headers.get("ETag")
         raw = res.json()
     if not isinstance(raw, list):
         raise RuntimeError("Unexpected HearthstoneJSON payload")
 
     docs = []
+    art = {}
     for card in raw:
         if not _should_cache(card):
             continue
         compact = _compact(card)
         if compact:
             docs.append(compact)
+            art[compact["card_id"]] = bool(card.get("collectible"))
     if not docs:
         raise RuntimeError("No cards parsed from HearthstoneJSON")
 
@@ -81,10 +93,10 @@ async def refresh_cards() -> int:
     await db.cards.delete_many({"dbf_id": {"$nin": [card["dbf_id"] for card in docs]}})
     await db.card_cache_meta.update_one(
         {"_id": "cards"},
-        {"$set": {"version": CARD_CACHE_VERSION}},
+        {"$set": {"version": CARD_CACHE_VERSION, "etag": etag}},
         upsert=True,
     )
-    return len(docs)
+    return len(docs), art, etag
 
 
 async def cards_count() -> int:
@@ -94,7 +106,7 @@ async def cards_count() -> int:
 async def ensure_cards() -> None:
     meta = await db.card_cache_meta.find_one({"_id": "cards"}, {"version": 1})
     if await cards_count() == 0 or meta is None or meta.get("version") != CARD_CACHE_VERSION:
-        await refresh_cards()
+        await refresh_cards(include_art=False)
 
 
 async def cards_by_dbf(dbf_ids: list[int]) -> dict[int, dict[str, Any]]:
@@ -102,11 +114,3 @@ async def cards_by_dbf(dbf_ids: list[int]) -> dict[int, dict[str, Any]]:
         return {}
     docs = await db.cards.find({"dbf_id": {"$in": list(set(dbf_ids))}}, {"_id": 0}).to_list(2000)
     return {int(doc["dbf_id"]): doc for doc in docs}
-
-
-def tile_url(card_id: str) -> str:
-    return TILE_URL.format(card_id=card_id)
-
-
-def render_url(card_id: str) -> str:
-    return RENDER_URL.format(card_id=card_id)

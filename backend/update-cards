@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 """Refresh card metadata without creating demo users or decks."""
+import argparse
 import asyncio
 
 from lib.cards import refresh_cards
@@ -7,8 +8,12 @@ from lib.db import client
 
 
 async def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--images-no-time-limit", action="store_true",
+                        help="Run a full manual art sync without the hourly time limit")
+    args = parser.parse_args()
     try:
-        count = await refresh_cards()
+        count = await refresh_cards(images_no_time_limit=args.images_no_time_limit)
         print(f"Cards cached: {count}")
     finally:
         client.close()
